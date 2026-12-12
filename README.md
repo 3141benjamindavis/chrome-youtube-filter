@@ -43,10 +43,10 @@
 - https://share.google/aimode/yoGtu5sAsRE75Gcg8
 ## Version branches
 
-- [Latest user-confirmed major (main)](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/main)
-- [1.0.0 — tested baseline](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.0)
+- [Current default and tested baseline (1.0.0)](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.0)
+- [main — moving pointer for the latest user-confirmed major](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/main)
 - [1.0.1 — word-list expansion](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.1)
 - [1.0.2 — word-list coverage follow-up](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.2)
 - [1.0.3 — heck-family coverage](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.3)
 
-Each numbered major branch preserves that release. After you test and confirm a major update, main moves to the same commit while the numbered branches stay available.
+The repository stays on 1.0.0 by default until you test and confirm a later major version. Then main moves to that numbered release and becomes the default; numbered branches preserve each version.
