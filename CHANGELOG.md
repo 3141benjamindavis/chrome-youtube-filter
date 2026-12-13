@@ -1,5 +1,16 @@
 # Change log
 
+## Candidate — Language filter refinement
+
+Status: Unnumbered test candidate on branch candidate/language-list-refinement; based on 1.0.4. Not a numbered release.
+
+- Left the mild substitute “heck” unblocked.
+- Removed the ordinary standalone “ball” match while retaining the existing crude body-part terms.
+- Added common slur families and common spelling and inflection variants, using word boundaries to reduce accidental matches.
+- Did not change ad handling, audio timing, or caption masking.
+- No tests run; awaiting user testing before assigning a version number.
+
+
 ## 1.0.4 — Restore audio after ads
 
 Date: 2026-12-12
