@@ -1,5 +1,13 @@
 # Change log
 
+## Candidate — Ad audio-state repair
+
+Status: Unnumbered test candidate based on 1.0.5; awaiting playback testing.
+
+- Restores the filter's saved mute state through both YouTube's player API and the video element.
+- Uses the effective mute state captured before an ad to determine whether audio should be restored afterward.
+- Leaves language matching, word timing, and caption masking unchanged.
+- Syntax check passes; no playback test has been run.
 ## 1.0.5 — Language filter refinement
 
 Date: 2026-12-12

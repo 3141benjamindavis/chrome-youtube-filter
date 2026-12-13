@@ -679,8 +679,16 @@ export class ChromeSupport {
 
                 if (muted) {
                     if (!window.__cyfVideoMuteState || window.__cyfVideoMuteState.video !== video) {
+                            const playerMuted = typeof player.isMuted === "function"
+                                ? Boolean(player.isMuted())
+                                : null;
                         window.__cyfVideoMuteState = video
-                            ? { video, muted: video.muted, volume: video.volume }
+                                ? {
+                                    video,
+                                    muted: Boolean(video.muted || playerMuted === true),
+                                    playerMuted,
+                                    volume: video.volume
+                                }
                             : null;
                     }
                     if (typeof player.mute === "function") player.mute();
@@ -693,8 +701,14 @@ export class ChromeSupport {
                     if (video) video.muted = false;
                     window.__cyfVideoMuteState = null;
                 } else if (window.__cyfVideoMuteState?.video === video) {
-                    video.muted = window.__cyfVideoMuteState.muted;
-                    video.volume = window.__cyfVideoMuteState.volume;
+                        const restoreMuted = window.__cyfVideoMuteState.muted;
+                        if (restoreMuted) {
+                            if (typeof player.mute === "function") player.mute();
+                        } else if (typeof player.unMute === "function") {
+                            player.unMute();
+                        }
+                        video.muted = restoreMuted;
+                        video.volume = window.__cyfVideoMuteState.volume;
                     window.__cyfVideoMuteState = null;
                 } else if (typeof player.unMute === "function") {
                     player.unMute();
