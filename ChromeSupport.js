@@ -679,19 +679,19 @@ export class ChromeSupport {
 
                 if (muted) {
                     if (!window.__cyfVideoMuteState || window.__cyfVideoMuteState.video !== video) {
-                            const playerMuted = typeof player.isMuted === "function"
-                                ? Boolean(player.isMuted())
-                                : null;
+                        const playerMuted = typeof player.isMuted === "function"
+                            ? Boolean(player.isMuted())
+                            : null;
                         window.__cyfVideoMuteState = video
-                                ? {
-                                    video,
-                                    muted: Boolean(video.muted || playerMuted === true),
-                                    playerMuted,
-                                    volume: video.volume
-                                }
+                            ? {
+                                video,
+                                muted: Boolean(video.muted || playerMuted === true),
+                                videoMuted: Boolean(video.muted),
+                                volume: video.volume
+                            }
                             : null;
                     }
-                    if (typeof player.mute === "function") player.mute();
+                    // Timed censoring should not change YouTube's visible mute toggle.
                     if (video) video.muted = true;
                     return;
                 }
@@ -700,18 +700,12 @@ export class ChromeSupport {
                     if (typeof player.unMute === "function") player.unMute();
                     if (video) video.muted = false;
                     window.__cyfVideoMuteState = null;
-                } else if (window.__cyfVideoMuteState?.video === video) {
-                        const restoreMuted = window.__cyfVideoMuteState.muted;
-                        if (restoreMuted) {
-                            if (typeof player.mute === "function") player.mute();
-                        } else if (typeof player.unMute === "function") {
-                            player.unMute();
-                        }
-                        video.muted = restoreMuted;
-                        video.volume = window.__cyfVideoMuteState.volume;
+                } else if (window.__cyfVideoMuteState) {
+                    const savedState = window.__cyfVideoMuteState;
+                    // Restore the video element only; the player API state was not changed.
+                    savedState.video.muted = savedState.videoMuted;
+                    savedState.video.volume = savedState.volume;
                     window.__cyfVideoMuteState = null;
-                } else if (typeof player.unMute === "function") {
-                    player.unMute();
                 }
             }
 

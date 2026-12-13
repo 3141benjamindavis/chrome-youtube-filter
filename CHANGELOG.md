@@ -4,10 +4,11 @@
 
 Status: Unnumbered test candidate based on 1.0.5; awaiting playback testing.
 
-- Restores the filter's saved mute state through both YouTube's player API and the video element.
-- Uses the effective mute state captured before an ad to determine whether audio should be restored afterward.
+- Uses the video element for timed word muting without toggling YouTube's mute control.
+- Uses the saved pre-ad state to restore audio and YouTube's control if an ad changes the player mute state.
 - Leaves language matching, word timing, and caption masking unchanged.
 - Syntax check passes; no playback test has been run.
+
 ## 1.0.5 — Language filter refinement
 
 Date: 2026-12-12
