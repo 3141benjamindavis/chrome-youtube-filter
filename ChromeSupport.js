@@ -463,6 +463,13 @@ export class ChromeSupport {
                     /\br+[\W_]*e+[\W_]*t+[\W_]*a+[\W_]*r+[\W_]*d+(?:[\W_]*(?:e+d+|i+n+g+|s+))?\b/i,
                     /\bc+[\W_]*h+[\W_]*i+[\W_]*n+[\W_]*g+[\W_]*(?:c+[\W_]*h+[\W_]*o+[\W_]*n+[\W_]*g+)\b/i
                 ];
+                // ASR sometimes joins these known expressions into one token.
+                // Keep these as exact, boundary-limited forms instead of fuzzy matching arbitrary words.
+                const joinedProfanity = [
+                    /\bg+[\W_]*(?:o+[\W_]*)?d+[\W_]*d+[\W_]*a+[\W_]*m+(?:[\W_]*n+(?:[\W_]*(?:e+[\W_]*d+|i+[\W_]*t+|i+[\W_]*n+[\W_]*i+[\W_]*t+))?|[\W_]*m+[\W_]*i+[\W_]*t+)\b/i,
+                    /\bs+[\W_]*o+[\W_]*n+[\W_]*o+[\W_]*f+[\W_]*a+[\W_]*b+[\W_]*i+[\W_]*t+[\W_]*c+[\W_]*h+(?:[\W_]*e+s+)?\b/i
+                ];
+                focusedProfanity.push(...joinedProfanity);
                 for (const term of focusedProfanity) {
                     const match = text.match(term);
                     if (match) return { index: match.index ?? 0, length: match[0].length };

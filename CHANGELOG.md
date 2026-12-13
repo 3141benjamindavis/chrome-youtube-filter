@@ -1,5 +1,13 @@
 # Change log
 
+## Candidate — Caption transcription tolerance
+
+Status: Unnumbered test candidate based on 1.0.6; awaiting playback testing.
+
+- Added boundary-limited matches for a small set of common expressions that captions may join into one token or punctuate inconsistently.
+- Avoided general fuzzy matching to reduce accidental matches in ordinary words.
+- Leaves audio timing, ad handling, and caption masking unchanged.
+- Syntax check passes; no playback test has been run.
 ## 1.0.6 — Keep timed muting out of YouTube toggle
 
 Date: 2026-12-12
