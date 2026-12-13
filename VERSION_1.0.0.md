@@ -1,6 +1,6 @@
 # ChromeYoutubeFilter 1.0.0
 
-This is the user-tested and approved baseline. The local recovery snapshot was called v1.0; this GitHub repository publishes it as 1.0.0 on `main`.
+This is the user-tested and approved baseline. The local recovery snapshot was called v1.0; this GitHub repository preserves it on the permanent 1.0.0 branch. At the time, this was the default branch. The repository now defaults to main, which mirrors the latest approved major version.
 
 Audio decisions use YouTube timed caption segments directly with short playback-rate-aware lookahead. Black caption masking, video-change handling, and ad-unmute handling are retained.
 

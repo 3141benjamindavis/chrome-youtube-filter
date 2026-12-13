@@ -1,5 +1,14 @@
 # Change log
 
+## 1.1.0 — Major baseline
+
+Date: 2026-12-12
+Status: User designated as the approved major baseline.
+
+- Carries forward the user-tested 1.0.6 audio toggle and ad-recovery behavior.
+- Preserves the tested language-filter behavior from 1.0.5.
+- main points to this exact numbered major branch.
+
 ## 1.0.6 — Keep timed muting out of YouTube toggle
 
 Date: 2026-12-12
