@@ -1,14 +1,13 @@
 # Change log
 
-## Candidate — Ad audio-state repair
+## 1.0.6 — Keep timed muting out of YouTube toggle
 
-Status: Unnumbered test candidate based on 1.0.5; awaiting playback testing.
+Date: 2026-12-12
+Status: User tested and approved.
 
-- Uses the video element for timed word muting without toggling YouTube's mute control.
-- Uses the saved pre-ad state to restore audio and YouTube's control if an ad changes the player mute state.
+- Uses the video element for timed word muting without toggling YouTube's persistent mute control.
+- Restores the saved pre-mute video state and keeps ad audio recovery based on the saved pre-ad state.
 - Leaves language matching, word timing, and caption masking unchanged.
-- Syntax check passes; no playback test has been run.
-
 ## 1.0.5 — Language filter refinement
 
 Date: 2026-12-12
