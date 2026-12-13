@@ -1,3 +1,10 @@
+# ChromeYoutubeFilter
+
+## Current main branch
+
+**main is the default branch and currently mirrors major version [1.1.0](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.1.0).** It moves to a later numbered major only after you test and approve it. Patch releases remain available on their own numbered branches and do not move main.
+
+
 ## Instructions for use:
 
 - Install these:
@@ -43,9 +50,15 @@
 - https://share.google/aimode/yoGtu5sAsRE75Gcg8
 ## Version branches
 
-- [Current default and tested baseline (1.0.0)](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.0)
-- [main — moving pointer for the latest user-confirmed major](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/main)
-- [1.0.1 — word-list expansion](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.1)
+- [main — default branch, mirrors major 1.1.0](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/main)
+- [1.1.0 — current major baseline](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.1.0)
+- [1.1.1 — caption transcription candidate](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.1.1)
+- [1.0.6 — tested audio mute-toggle fix](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.6)
+- [1.0.5 — tested language-filter refinement](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.5)
+- [1.0.4 — ad audio restoration](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.4)
+- [1.0.3 — language-filter update](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.3)
 - [1.0.2 — word-list coverage follow-up](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.2)
-- [1.0.3 — heck-family coverage](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.3)
-- [1.0.4 — ad audio recovery (candidate)](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.4)
+- [1.0.1 — word-list expansion](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.1)
+- [1.0.0 — original tested baseline](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.0)
+
+main is the default branch and currently mirrors major version 1.1.0. After you test and approve a later major version, main moves to that numbered branch; each numbered branch remains available for returning to an exact version.
