@@ -751,7 +751,23 @@ export class ChromeSupport {
                 let mutedForInterval = null;
                 let lastDecision = false;
                 let adWasShowing = false;
+                let lastNonAdAudioMuted = null;
+                let adAudioBeforeStart = null;
                 const visibleCaptionState = { text: "", startMs: 0 };
+
+                function restoreAdAudioIfNeeded() {
+                    if (adAudioBeforeStart?.muted !== false) return;
+
+                    const video = document.querySelector("video.html5-main-video") ??
+                        player.querySelector("video");
+                    const playerMuted = typeof player.isMuted === "function" && player.isMuted();
+                    if (!playerMuted && !video?.muted) return;
+
+                    if (typeof player.unMute === "function") player.unMute();
+                    if (video) video.muted = false;
+                    console.log("[ChromeYoutubeFilter] Ad audio restored");
+                }
+
                 console.log("[ChromeYoutubeFilter] Filter active", { url: location.href });
                 console.log("[ChromeYoutubeFilter] Caption masking active");
                 ensureCaptionMaskObserver();
@@ -761,26 +777,51 @@ export class ChromeSupport {
 
                     const currentTimeMs = player.getCurrentTime() * 1000;
                     const playbackRate = Number(player.getPlaybackRate?.() || 1);
+                    const video = document.querySelector("video.html5-main-video") ??
+                        player.querySelector("video");
+                    const playerMuted = typeof player.isMuted === "function" && player.isMuted();
                     const adShowing = player.classList.contains("ad-showing") ||
                         !!player.querySelector(
                             ".ytp-ad-player-overlay, .ad-interrupting, .ytp-ad-preview-container, " +
                             ".ytp-ad-message-container, .ytp-ad-skip-button, .ytp-ad-skip-button-modern"
                         );
                     if (adShowing) {
+                        if (!adWasShowing) {
+                            const savedMuteState = window.__cyfVideoMuteState?.video === video
+                                ? window.__cyfVideoMuteState
+                                : null;
+                            const filterOwnsMute = isMuted || window.__cyfMutedByFilter;
+                            adAudioBeforeStart = {
+                                muted: savedMuteState
+                                    ? savedMuteState.muted
+                                    : filterOwnsMute
+                                        ? false
+                                        : (lastNonAdAudioMuted ?? Boolean(video?.muted || playerMuted))
+                            };
+                            adWasShowing = true;
+                        }
+
                         if (isMuted || window.__cyfMutedByFilter) {
                             isMuted = false;
-                            setFilterMute(player, false, true);
+                            if (adAudioBeforeStart?.muted === false) {
+                                setFilterMute(player, false, true);
+                            } else {
+                                setFilterMute(player, false);
+                            }
                             window.__cyfMutedByFilter = false;
+                            mutedForInterval = null;
                             console.log("[ChromeYoutubeFilter] Ad detected; MUTE OFF");
                         }
                         visibleCaptionState.text = "";
-                        adWasShowing = true;
                         return;
                     }
                     if (adWasShowing) {
                         visibleCaptionState.text = "";
                         adWasShowing = false;
+                        restoreAdAudioIfNeeded();
+                        adAudioBeforeStart = null;
                     }
+                    lastNonAdAudioMuted = Boolean(video?.muted || playerMuted);
                     const captionText = [...document.querySelectorAll(".ytp-caption-segment")]
                         .map(segment => segment.dataset.cyfOriginalText ?? segment.textContent ?? "")
                         .join(" ");

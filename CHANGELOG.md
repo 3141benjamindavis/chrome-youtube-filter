@@ -1,5 +1,15 @@
 # Change log
 
+## 1.0.4 — Restore audio after ads
+
+Date: 2026-12-12
+Status: Candidate published on branch 1.0.4; awaiting user testing.
+
+- Captures the mute state before an ad and restores unmuted playback if the ad leaves the player muted.
+- Releases the filter's profanity mute during ads while respecting a mute state that existed before the filter acted.
+- Leaves profanity matching, word timing, and caption masking unchanged.
+- Recovery baseline: tested branch 1.0.3; a separate local snapshot was saved before this change.
+
 ## 1.0.3 — Heck-family coverage
 
 Date: 2026-12-12  

@@ -1,10 +1,12 @@
 # Versioning workflow
 
-- `ChromeYoutubeFilter-v1.0-2026-12-11` is the user-approved major recovery baseline. Keep it unchanged.
-- Before each code change, save a separate dated snapshot of the current working files. Never overwrite an existing snapshot.
-- Record every change in `CHANGELOG.md`, including what changed, what it affects, and its version/status.
-- Save minor changes as `1.0.1`, `1.0.2`, etc. Codex may assign and snapshot these without waiting for the user to name the patch version. Mark them as awaiting user testing until the user reports results.
-- If the user gives no new direction, continue the last requested feature incrementally as minor versions, then stop when that requested feature is built. Do not invent a new feature scope.
-- Major versions (`1.1`, `1.2`, etc.) require the user's confirmation and chosen version number. Save a full source snapshot and release note for each confirmed major version.
-- Keep v1.0 and every numbered snapshot immutable. Use the latest working patch as the immediate editing base; use the latest user-confirmed major or patch snapshot as the recovery point when a regression occurs.
-- Do not commit changes unless they are certain not to break the current version, consistent with the user's standing instruction.
+- The repository default branch is currently 1.0.0, the user-tested baseline.
+- Keep a permanent branch for each major version: 1.0.0, 1.1.0, 1.2.0, and so on. The numbered branch preserves that exact release.
+- main is the moving pointer for the latest user-confirmed major. It currently matches 1.0.0 but is not the default branch.
+- Prepare each future major on its numbered branch first, such as 1.1.0. The user must test it and personally confirm the version before main moves to that commit and becomes the repository default.
+- Keep the previous default version until the user confirms the new major. Preserve all numbered branches so prior versions remain easy to find and restore.
+- Minor patches use exact numbered branches such as 1.0.1, 1.0.2, and 1.0.3. Keep them separate from main until the user tests and approves promotion.
+- Before each code change, save a dated local recovery snapshot. Never overwrite an existing snapshot.
+- Record every update and its effect in CHANGELOG.md and a version note on GitHub. Keep local recovery copies as well.
+- Use the latest working patch as the edit base, and restore a saved version if a change regresses behavior.
+- Never force-push, rewrite, or delete a published version branch. Only move main after the user's personal confirmation.

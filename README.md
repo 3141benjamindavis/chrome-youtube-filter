@@ -43,7 +43,9 @@
 - https://share.google/aimode/yoGtu5sAsRE75Gcg8
 ## Version branches
 
-- [1.0.0 — tested baseline (main)](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/main)
+- [Current default and tested baseline (1.0.0)](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.0)
+- [main — moving pointer for the latest user-confirmed major](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/main)
 - [1.0.1 — word-list expansion](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.1)
 - [1.0.2 — word-list coverage follow-up](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.2)
 - [1.0.3 — heck-family coverage](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.3)
+- [1.0.4 — ad audio recovery (candidate)](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.4)
