@@ -4,7 +4,7 @@ Saved: 2026-12-12
 
 This minor update adds whole-word detection for “heck” and common forms such as “heckish,” “heckishly,” “hecked,” “hecking,” and the plural. It only changes the focused caption term list; audio timing and caption masking are unchanged.
 
-Status: Published on branch 1.0.3; awaiting user testing.
+Status: User tested; no regressions reported.
 
 Full source snapshot: `branch 1.0.3`
 

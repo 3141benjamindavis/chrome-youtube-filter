@@ -3,7 +3,7 @@
 ## 1.0.3 — Heck-family coverage
 
 Date: 2026-12-12  
-Status: Published on GitHub; awaiting user testing.
+Status: User tested; no regressions reported.
 
 - Added whole-word matches for the requested base and common inflected forms, including the “heckish” form.
 - Kept audio timing, mute behavior, caption masking, and video-navigation handling unchanged.
