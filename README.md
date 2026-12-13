@@ -1,3 +1,10 @@
+# ChromeYoutubeFilter
+
+## Current main branch
+
+**main is the default branch and currently mirrors major version [1.0.0](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.0).** It moves to a later numbered major only after you test and approve it. Patch releases remain available on their own numbered branches and do not move main.
+
+
 ## Instructions for use:
 
 - Install these:
@@ -43,10 +50,12 @@
 - https://share.google/aimode/yoGtu5sAsRE75Gcg8
 ## Version branches
 
-- [Current default and tested baseline (1.0.0)](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.0)
-- [main — moving pointer for the latest user-confirmed major](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/main)
+- [main — default branch, currently mirrors major 1.0.0](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/main)
+- [1.0.0 — tested major baseline](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.0)
 - [1.0.1 — word-list expansion](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.1)
 - [1.0.2 — word-list coverage follow-up](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.2)
-- [1.0.3 — heck-family coverage](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.3)
+- [1.0.3 — language-filter update](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.3)
+- [1.0.4 — ad audio restoration](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.4)
+- [1.0.5 — language-filter refinement](https://github.com/3141benjamindavis/chrome-youtube-filter/tree/1.0.5)
 
-The repository stays on 1.0.0 by default until you test and confirm a later major version. Then main moves to that numbered release and becomes the default; numbered branches preserve each version.
+main is the default branch and currently mirrors major version 1.0.0. After you test and approve a later major version, main moves to that numbered branch; each numbered branch remains available for returning to an exact version.
