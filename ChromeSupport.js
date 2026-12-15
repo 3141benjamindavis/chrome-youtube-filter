@@ -347,19 +347,9 @@ export class ChromeSupport {
                     return captionOpacityCache.value;
                 }
 
-                // YouTube exposes the selected caption style through this
-                // player option on many builds. It is undocumented, so use
-                // the stored setting and rendered caption style as fallbacks.
-                try {
-                    const player = document.getElementById("movie_player");
-                    const displaySettings = player?.getOption?.("captions", "displaySettings");
-                    const apiOpacity = normalizeCaptionOpacity(displaySettings?.backgroundOpacity);
-                    if (apiOpacity !== null) {
-                        captionOpacityCache = { value: apiOpacity, checkedAt: now };
-                        return apiOpacity;
-                    }
-                } catch {}
-
+                // The saved display preference is authoritative. The player
+                // API can temporarily report its default while YouTube is
+                // applying that preference, which makes the mask flicker.
                 try {
                     const saved = JSON.parse(localStorage.getItem("yt-player-caption-display-settings") ?? "null");
                     const expiration = Number(saved?.expiration);
@@ -380,6 +370,23 @@ export class ChromeSupport {
                 try {
                     renderedOpacity = opacityFromColor(getComputedStyle(segment).backgroundColor);
                 } catch {}
+                if (renderedOpacity !== null) {
+                    captionOpacityCache = { value: renderedOpacity, checkedAt: now };
+                    return renderedOpacity;
+                }
+
+                // This undocumented value is a last resort because it can
+                // disagree with YouTube's persisted setting during startup.
+                try {
+                    const player = document.getElementById("movie_player");
+                    const displaySettings = player?.getOption?.("captions", "displaySettings");
+                    const apiOpacity = normalizeCaptionOpacity(displaySettings?.backgroundOpacity);
+                    if (apiOpacity !== null) {
+                        captionOpacityCache = { value: apiOpacity, checkedAt: now };
+                        return apiOpacity;
+                    }
+                } catch {}
+
                 captionOpacityCache = { value: renderedOpacity, checkedAt: now };
                 return renderedOpacity;
             }
