@@ -1,5 +1,15 @@
 # Change log
 
+## Candidate — Caption mask opacity
+
+Base: 1.1.1. Awaiting user testing.
+
+- Uses YouTube's caption background opacity when exposed by the player or saved caption settings, with rendered caption styling as a fallback.
+- Updates existing masks when YouTube changes caption styles after captions appear.
+- Keeps the blocked text removed from the visible caption DOM while allowing the black mask background to use the selected transparency.
+- Does not change audio muting, caption matching, or ad handling.
+- Recovery baseline: 1.1.1; dated local snapshot saved before editing.
+
 ## 1.1.1 — Caption transcription tolerance
 
 Date: 2026-12-12

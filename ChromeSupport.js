@@ -314,7 +314,85 @@ export class ChromeSupport {
                 return masked + text.slice(cursor);
             }
 
-            function renderMaskedCaption(segment, originalText) {
+            function normalizeCaptionOpacity(value) {
+                if (typeof value === "string") {
+                    const percent = value.trim().endsWith("%");
+                    value = Number.parseFloat(value);
+                    if (percent && Number.isFinite(value)) value /= 100;
+                }
+                if (!Number.isFinite(value)) return null;
+                if (value > 1 && value <= 100) value /= 100;
+                return Math.max(0, Math.min(1, value));
+            }
+
+            function opacityFromColor(color) {
+                if (!color || color === "transparent") return 0;
+                const match = color.match(/^rgba?\((.*)\)$/i);
+                if (!match) return null;
+
+                const colorParts = match[1].split("/");
+                if (colorParts.length > 1) {
+                    return normalizeCaptionOpacity(colorParts[colorParts.length - 1]);
+                }
+                const commaParts = match[1].split(",");
+                if (commaParts.length < 4) return 1;
+                return normalizeCaptionOpacity(commaParts[3]);
+            }
+
+            let captionOpacityCache = { value: null, checkedAt: 0 };
+
+            function getCaptionBackgroundOpacity(segment) {
+                const now = Date.now();
+                if (now - captionOpacityCache.checkedAt < 250) {
+                    return captionOpacityCache.value;
+                }
+
+                // YouTube exposes the selected caption style through this
+                // player option on many builds. It is undocumented, so use
+                // the stored setting and rendered caption style as fallbacks.
+                try {
+                    const player = document.getElementById("movie_player");
+                    const displaySettings = player?.getOption?.("captions", "displaySettings");
+                    const apiOpacity = normalizeCaptionOpacity(displaySettings?.backgroundOpacity);
+                    if (apiOpacity !== null) {
+                        captionOpacityCache = { value: apiOpacity, checkedAt: now };
+                        return apiOpacity;
+                    }
+                } catch {}
+
+                try {
+                    const saved = JSON.parse(localStorage.getItem("yt-player-caption-display-settings") ?? "null");
+                    const expiration = Number(saved?.expiration);
+                    const expirationMs = expiration > 0 && expiration < 1e12 ? expiration * 1000 : expiration;
+                    if (!expirationMs || expirationMs >= Date.now()) {
+                        const settings = typeof saved?.data === "string"
+                            ? JSON.parse(saved.data)
+                            : saved?.data;
+                        const savedOpacity = normalizeCaptionOpacity(settings?.backgroundOpacity);
+                        if (savedOpacity !== null) {
+                            captionOpacityCache = { value: savedOpacity, checkedAt: now };
+                            return savedOpacity;
+                        }
+                    }
+                } catch {}
+
+                let renderedOpacity = null;
+                try {
+                    renderedOpacity = opacityFromColor(getComputedStyle(segment).backgroundColor);
+                } catch {}
+                captionOpacityCache = { value: renderedOpacity, checkedAt: now };
+                return renderedOpacity;
+            }
+
+            function setCaptionMaskOpacity(mask, opacity) {
+                const cssOpacity = String(opacity);
+                if (mask.dataset.cyfMaskOpacity === cssOpacity) return;
+                mask.style.backgroundColor = `rgba(0, 0, 0, ${cssOpacity})`;
+                mask.style.color = "transparent";
+                mask.dataset.cyfMaskOpacity = cssOpacity;
+            }
+
+            function renderMaskedCaption(segment, originalText, opacity) {
                 const matches = findProfanityMatches(originalText);
                 if (!matches.length) {
                     segment.textContent = originalText;
@@ -330,8 +408,7 @@ export class ChromeSupport {
 
                     const mask = document.createElement("span");
                     mask.textContent = "\u00a0".repeat(Math.max(3, match.length));
-                    mask.style.backgroundColor = "#000";
-                    mask.style.color = "#000";
+                    setCaptionMaskOpacity(mask, opacity);
                     mask.style.textShadow = "none";
                     mask.style.borderRadius = "1px";
                     mask.setAttribute("aria-hidden", "true");
@@ -347,13 +424,21 @@ export class ChromeSupport {
             }
 
             function maskVisibleCaptions() {
-                for (const segment of document.querySelectorAll(".ytp-caption-segment")) {
+                const segments = document.querySelectorAll(".ytp-caption-segment");
+                const opacity = segments.length
+                    ? getCaptionBackgroundOpacity(segments[0]) ?? 0.75
+                    : 0.75;
+                for (const segment of segments) {
                     const currentText = segment.textContent ?? "";
                     const previousMaskedText = segment.dataset.cyfMaskedText;
 
                     // The observer also sees the DOM change caused by masking.
-                    // Do not redraw a node that already contains our last output.
+                    // Keep the text nodes, while still updating opacity when
+                    // YouTube applies a caption style after the text appears.
                     if (previousMaskedText !== undefined && currentText === previousMaskedText) {
+                        for (const mask of segment.querySelectorAll("[data-cyf-mask-opacity]")) {
+                            setCaptionMaskOpacity(mask, opacity);
+                        }
                         continue;
                     }
 
@@ -364,7 +449,7 @@ export class ChromeSupport {
                         segment.dataset.cyfOriginalText = currentText;
                     }
 
-                    const maskedText = renderMaskedCaption(segment, segment.dataset.cyfOriginalText);
+                    const maskedText = renderMaskedCaption(segment, segment.dataset.cyfOriginalText, opacity);
                     segment.dataset.cyfMaskedText = maskedText;
                 }
             }
@@ -377,7 +462,13 @@ export class ChromeSupport {
 
                 window.__cyfCaptionObserver?.disconnect();
                 const observer = new MutationObserver(() => maskVisibleCaptions());
-                observer.observe(root, { childList: true, subtree: true, characterData: true });
+                observer.observe(root, {
+                    childList: true,
+                    subtree: true,
+                    characterData: true,
+                    attributes: true,
+                    attributeFilter: ["style"]
+                });
                 window.__cyfCaptionMaskRoot = root;
                 window.__cyfCaptionObserver = observer;
                 maskVisibleCaptions();
