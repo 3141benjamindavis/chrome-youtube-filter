@@ -314,102 +314,7 @@ export class ChromeSupport {
                 return masked + text.slice(cursor);
             }
 
-            function normalizeCaptionOpacity(value) {
-                if (typeof value === "string") {
-                    const percent = value.trim().endsWith("%");
-                    value = Number.parseFloat(value);
-                    if (percent && Number.isFinite(value)) value /= 100;
-                }
-                if (!Number.isFinite(value)) return null;
-                if (value > 1 && value <= 100) value /= 100;
-                return Math.max(0, Math.min(1, value));
-            }
-
-            function opacityFromColor(color) {
-                if (!color || color === "transparent") return 0;
-                const match = color.match(/^rgba?\((.*)\)$/i);
-                if (!match) return null;
-
-                const colorParts = match[1].split("/");
-                if (colorParts.length > 1) {
-                    return normalizeCaptionOpacity(colorParts[colorParts.length - 1]);
-                }
-                const commaParts = match[1].split(",");
-                if (commaParts.length < 4) return 1;
-                return normalizeCaptionOpacity(commaParts[3]);
-            }
-
-            let captionOpacityCache = { value: null, checkedAt: 0 };
-            let captionOpacityWaitStartedAt = null;
-
-            function getCaptionBackgroundOpacity(segment) {
-                const now = Date.now();
-                if (captionOpacityWaitStartedAt === null) captionOpacityWaitStartedAt = now;
-                if (now - captionOpacityCache.checkedAt < 250) {
-                    return captionOpacityCache.value;
-                }
-
-                // The saved display preference is authoritative. The player
-                // API can temporarily report its default while YouTube is
-                // applying that preference, which makes the mask flicker.
-                try {
-                    const saved = JSON.parse(localStorage.getItem("yt-player-caption-display-settings") ?? "null");
-                    const expiration = Number(saved?.expiration);
-                    const expirationMs = expiration > 0 && expiration < 1e12 ? expiration * 1000 : expiration;
-                    if (!expirationMs || expirationMs >= Date.now()) {
-                        const settings = typeof saved?.data === "string"
-                            ? JSON.parse(saved.data)
-                            : saved?.data;
-                        const savedOpacity = normalizeCaptionOpacity(settings?.backgroundOpacity);
-                        if (savedOpacity !== null) {
-                            captionOpacityCache = { value: savedOpacity, checkedAt: now };
-                            return savedOpacity;
-                        }
-                    }
-                } catch {}
-
-                // YouTube may still be applying the saved style during the
-                // first moments of playback. Keep the matched text removed,
-                // but don't flash an opaque fallback while that settles.
-                if (now - captionOpacityWaitStartedAt < 1500) {
-                    captionOpacityCache = { value: null, checkedAt: now };
-                    return null;
-                }
-
-                let renderedOpacity = null;
-                try {
-                    renderedOpacity = opacityFromColor(getComputedStyle(segment).backgroundColor);
-                } catch {}
-                if (renderedOpacity !== null) {
-                    captionOpacityCache = { value: renderedOpacity, checkedAt: now };
-                    return renderedOpacity;
-                }
-
-                // This undocumented value is a last resort because it can
-                // disagree with YouTube's persisted setting during startup.
-                try {
-                    const player = document.getElementById("movie_player");
-                    const displaySettings = player?.getOption?.("captions", "displaySettings");
-                    const apiOpacity = normalizeCaptionOpacity(displaySettings?.backgroundOpacity);
-                    if (apiOpacity !== null) {
-                        captionOpacityCache = { value: apiOpacity, checkedAt: now };
-                        return apiOpacity;
-                    }
-                } catch {}
-
-                captionOpacityCache = { value: renderedOpacity, checkedAt: now };
-                return renderedOpacity;
-            }
-
-            function setCaptionMaskOpacity(mask, opacity) {
-                const cssOpacity = String(opacity ?? 0);
-                if (mask.dataset.cyfMaskOpacity === cssOpacity) return;
-                mask.style.backgroundColor = `rgba(0, 0, 0, ${cssOpacity})`;
-                mask.style.color = "transparent";
-                mask.dataset.cyfMaskOpacity = cssOpacity;
-            }
-
-            function renderMaskedCaption(segment, originalText, opacity) {
+            function renderMaskedCaption(segment, originalText) {
                 const matches = findProfanityMatches(originalText);
                 if (!matches.length) {
                     segment.textContent = originalText;
@@ -425,9 +330,12 @@ export class ChromeSupport {
 
                     const mask = document.createElement("span");
                     mask.textContent = "\u00a0".repeat(Math.max(3, match.length));
-                    setCaptionMaskOpacity(mask, opacity);
+                    // The matched text is removed. Keep the span transparent
+                    // so YouTube's native caption background supplies the
+                    // selected color and opacity without a second overlay.
+                    mask.style.backgroundColor = "transparent";
+                    mask.style.color = "transparent";
                     mask.style.textShadow = "none";
-                    mask.style.borderRadius = "1px";
                     mask.setAttribute("aria-hidden", "true");
                     fragment.append(mask);
                     cursor = match.index + match.length;
@@ -442,20 +350,13 @@ export class ChromeSupport {
 
             function maskVisibleCaptions() {
                 const segments = document.querySelectorAll(".ytp-caption-segment");
-                const opacity = segments.length
-                    ? getCaptionBackgroundOpacity(segments[0])
-                    : null;
                 for (const segment of segments) {
                     const currentText = segment.textContent ?? "";
                     const previousMaskedText = segment.dataset.cyfMaskedText;
 
                     // The observer also sees the DOM change caused by masking.
-                    // Keep the text nodes, while still updating opacity when
-                    // YouTube applies a caption style after the text appears.
+                    // Do not redraw a node that already contains our output.
                     if (previousMaskedText !== undefined && currentText === previousMaskedText) {
-                        for (const mask of segment.querySelectorAll("[data-cyf-mask-opacity]")) {
-                            setCaptionMaskOpacity(mask, opacity);
-                        }
                         continue;
                     }
 
@@ -466,7 +367,7 @@ export class ChromeSupport {
                         segment.dataset.cyfOriginalText = currentText;
                     }
 
-                    const maskedText = renderMaskedCaption(segment, segment.dataset.cyfOriginalText, opacity);
+                    const maskedText = renderMaskedCaption(segment, segment.dataset.cyfOriginalText);
                     segment.dataset.cyfMaskedText = maskedText;
                 }
             }
@@ -479,13 +380,7 @@ export class ChromeSupport {
 
                 window.__cyfCaptionObserver?.disconnect();
                 const observer = new MutationObserver(() => maskVisibleCaptions());
-                observer.observe(root, {
-                    childList: true,
-                    subtree: true,
-                    characterData: true,
-                    attributes: true,
-                    attributeFilter: ["style"]
-                });
+                observer.observe(root, { childList: true, subtree: true, characterData: true });
                 window.__cyfCaptionMaskRoot = root;
                 window.__cyfCaptionObserver = observer;
                 maskVisibleCaptions();

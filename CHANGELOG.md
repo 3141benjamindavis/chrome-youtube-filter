@@ -4,11 +4,8 @@
 
 Base: 1.1.1. Awaiting user testing.
 
-- Uses YouTube's caption background opacity when exposed by the player or saved caption settings, with rendered caption styling as a fallback.
-- Updates existing masks when YouTube changes caption styles after captions appear.
-- Keeps the blocked text removed from the visible caption DOM while allowing the black mask background to use the selected transparency.
-- Follow-up: prioritize the saved caption preference and rendered style over YouTube's startup player API value to prevent switching back to opaque.
-- Follow-up: keep the mask background transparent while YouTube's caption style is still loading; the matched text is removed immediately and the mask adopts the detected opacity when available.
+- Removes matched text and leaves the masking span transparent, so YouTube's own caption background supplies the selected opacity without an overlapping black layer.
+- Removes the opacity polling and style observer added in earlier attempts, which could cause the overlay to flash as YouTube updated its settings.
 - Does not change audio muting, caption matching, or ad handling.
 - Recovery baseline: 1.1.1; dated local snapshot saved before editing.
 
