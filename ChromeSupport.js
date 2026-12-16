@@ -340,9 +340,11 @@ export class ChromeSupport {
             }
 
             let captionOpacityCache = { value: null, checkedAt: 0 };
+            let captionOpacityWaitStartedAt = null;
 
             function getCaptionBackgroundOpacity(segment) {
                 const now = Date.now();
+                if (captionOpacityWaitStartedAt === null) captionOpacityWaitStartedAt = now;
                 if (now - captionOpacityCache.checkedAt < 250) {
                     return captionOpacityCache.value;
                 }
@@ -365,6 +367,14 @@ export class ChromeSupport {
                         }
                     }
                 } catch {}
+
+                // YouTube may still be applying the saved style during the
+                // first moments of playback. Keep the matched text removed,
+                // but don't flash an opaque fallback while that settles.
+                if (now - captionOpacityWaitStartedAt < 1500) {
+                    captionOpacityCache = { value: null, checkedAt: now };
+                    return null;
+                }
 
                 let renderedOpacity = null;
                 try {
@@ -392,7 +402,7 @@ export class ChromeSupport {
             }
 
             function setCaptionMaskOpacity(mask, opacity) {
-                const cssOpacity = String(opacity);
+                const cssOpacity = String(opacity ?? 0);
                 if (mask.dataset.cyfMaskOpacity === cssOpacity) return;
                 mask.style.backgroundColor = `rgba(0, 0, 0, ${cssOpacity})`;
                 mask.style.color = "transparent";
@@ -433,8 +443,8 @@ export class ChromeSupport {
             function maskVisibleCaptions() {
                 const segments = document.querySelectorAll(".ytp-caption-segment");
                 const opacity = segments.length
-                    ? getCaptionBackgroundOpacity(segments[0]) ?? 0.75
-                    : 0.75;
+                    ? getCaptionBackgroundOpacity(segments[0])
+                    : null;
                 for (const segment of segments) {
                     const currentText = segment.textContent ?? "";
                     const previousMaskedText = segment.dataset.cyfMaskedText;
