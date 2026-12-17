@@ -375,31 +375,32 @@ export class ChromeSupport {
             function ensureCaptionMaskObserver() {
                 const root = document.querySelector(".ytp-caption-window-container") ??
                     document.querySelector(".ytp-caption-window");
-                if (!root) return;
-                if (window.__cyfCaptionMaskRoot === root && window.__cyfCaptionObserver) return;
+                if (!root) {
+                    if (!window.__cyfCaptionRootObserver) {
+                        const rootObserver = new MutationObserver(() => {
+                            const captionRoot = document.querySelector(".ytp-caption-window-container") ??
+                                document.querySelector(".ytp-caption-window");
+                            if (!captionRoot) return;
+                            rootObserver.disconnect();
+                            window.__cyfCaptionRootObserver = null;
+                            ensureCaptionMaskObserver();
+                        });
+                        rootObserver.observe(document.documentElement, { childList: true, subtree: true });
+                        window.__cyfCaptionRootObserver = rootObserver;
+                    }
+                    return;
+                }
+                if (window.__cyfCaptionMaskRoot === root &&
+                    window.__cyfCaptionObserver &&
+                    window.__cyfCaptionObserverVersion === "early-mask-v1") return;
 
                 window.__cyfCaptionObserver?.disconnect();
                 const observer = new MutationObserver(() => maskVisibleCaptions());
                 observer.observe(root, { childList: true, subtree: true, characterData: true });
                 window.__cyfCaptionMaskRoot = root;
                 window.__cyfCaptionObserver = observer;
+                window.__cyfCaptionObserverVersion = "early-mask-v1";
                 maskVisibleCaptions();
-            }
-
-            function stopCaptionMasking() {
-                window.__cyfCaptionObserver?.disconnect();
-                window.__cyfCaptionObserver = null;
-                window.__cyfCaptionMaskRoot = null;
-            }
-
-            function restoreVisibleCaptions() {
-                for (const segment of document.querySelectorAll(".ytp-caption-segment")) {
-                    if (segment.dataset.cyfOriginalText !== undefined) {
-                        segment.textContent = segment.dataset.cyfOriginalText;
-                        delete segment.dataset.cyfOriginalText;
-                        delete segment.dataset.cyfMaskedText;
-                    }
-                }
             }
 
             function findProfanityMatch(text) {
@@ -736,8 +737,11 @@ export class ChromeSupport {
                     return;
                 }
 
-                stopCaptionMasking();
-                restoreVisibleCaptions();
+                // Attach before waiting for timed-caption data. Keep the
+                // observer alive across video navigation so captions are
+                // masked as soon as the player replaces their text.
+                ensureCaptionMaskObserver();
+                console.log("[ChromeYoutubeFilter] Caption masking active");
 
                 // A YouTube SPA navigation can reuse the same player element.
                 // Clear a mute that this filter applied to the previous video.
@@ -800,8 +804,6 @@ export class ChromeSupport {
                 }
 
                 console.log("[ChromeYoutubeFilter] Filter active", { url: location.href });
-                console.log("[ChromeYoutubeFilter] Caption masking active");
-                ensureCaptionMaskObserver();
 
                 window.profanityInterval = setInterval(() => {
                     if (filterID !== window.filterID) return;
