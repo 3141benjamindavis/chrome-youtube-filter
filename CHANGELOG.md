@@ -6,8 +6,10 @@ Base: 1.1.1. Awaiting user testing.
 
 - Removes matched text and leaves the masking span transparent, so YouTube's own caption background supplies the selected opacity without an overlapping black layer.
 - Removes the opacity polling and style observer added in earlier attempts, which could cause the overlay to flash as YouTube updated its settings.
-- Starts caption masking before waiting for timed caption data and keeps the observer active across video navigation, avoiding a window where new captions could appear unmasked.
-- Does not change audio muting, caption matching, or ad handling.
+- Starts caption masking before waiting for timed caption data and keeps the observer active across video navigation.
+- Tags captured caption data with its video ID, rejects stale captions after a video switch, and installs caption capture on newly opened tabs.
+- Restarts the page filter if its heartbeat stops or its active video no longer matches the current tab.
+- Adds the matched term(s) to MUTE ON and MUTE OFF logs for misclassification review.
 - Recovery baseline: 1.1.1; dated local snapshot saved before editing.
 
 ## 1.1.1 — Caption transcription tolerance

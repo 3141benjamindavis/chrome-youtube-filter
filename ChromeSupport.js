@@ -26,20 +26,116 @@ export class ChromeSupport {
 
     async TurnOnProfanityFilter(pageId) {
         await this.ExecuteCommand(pageId, async () => {
-            console.log("[ChromeYoutubeFilter] Timed-capture build 3");
+            console.log("[ChromeYoutubeFilter] Timed-capture build 4");
+            const videoIdFromUrl = value => {
+                try {
+                    const url = new URL(value, location.href);
+                    return url.searchParams.get("v") ??
+                        url.pathname.match(/\/(?:shorts|embed|live)\/([^/?]+)/)?.[1] ?? null;
+                } catch {
+                    return null;
+                }
+            };
+            const getCurrentVideoId = () => {
+                const player = document.getElementById("movie_player");
+                return videoIdFromUrl(location.href) ??
+                    player?.getVideoData?.()?.video_id ??
+                    player?.getPlayerResponse?.()?.videoDetails?.videoId ??
+                    null;
+            };
+
+            function installCaptionCapture() {
+                if (window.__cyfCaptionCaptureInstalled) return;
+
+                const isCaptionUrl = url => String(url ?? "").includes("/api/timedtext");
+                const save = (body, requestUrl) => {
+                    try {
+                        const parsed = JSON.parse(body);
+                        if (parsed?.events?.length) {
+                            window.__cyfCaptionEvents = parsed.events;
+                            window.__cyfCaptionRequestUrl = String(requestUrl ?? "");
+                            window.__cyfCaptionVideoId = videoIdFromUrl(requestUrl);
+                            return;
+                        }
+                    } catch {}
+
+                    const nodes = [...String(body).matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)];
+                    if (!nodes.length) return;
+                    window.__cyfCaptionEvents = nodes.map(([, attributes, value]) => {
+                        const attribute = name => attributes.match(new RegExp(name + '=\\"([^\\"]*)\\"'))?.[1] ?? "0";
+                        return {
+                            tStartMs: Number(attribute("start")) * 1000,
+                            dDurationMs: Number(attribute("dur")) * 1000,
+                            segs: [{ utf8: value
+                                .replace(/&amp;/g, "&")
+                                .replace(/&lt;/g, "<")
+                                .replace(/&gt;/g, ">")
+                                .replace(/&quot;/g, '\"')
+                                .replace(/&#39;/g, "'") }]
+                        };
+                    });
+                    window.__cyfCaptionRequestUrl = String(requestUrl ?? "");
+                    window.__cyfCaptionVideoId = videoIdFromUrl(requestUrl);
+                };
+
+                const originalOpen = XMLHttpRequest.prototype.open;
+                const originalSend = XMLHttpRequest.prototype.send;
+                XMLHttpRequest.prototype.open = function(method, url, ...args) {
+                    this.__cyfCaptionRequest = isCaptionUrl(url);
+                    this.__cyfCaptionRequestUrl = String(url ?? "");
+                    return originalOpen.call(this, method, url, ...args);
+                };
+                XMLHttpRequest.prototype.send = function(...args) {
+                    if (this.__cyfCaptionRequest) {
+                        this.addEventListener("load", () =>
+                            save(this.responseText, this.__cyfCaptionRequestUrl), { once: true });
+                    }
+                    return originalSend.apply(this, args);
+                };
+
+                const originalFetch = window.fetch;
+                window.fetch = async function(...args) {
+                    const response = await originalFetch.apply(this, args);
+                    const requestUrl = args[0]?.url ?? args[0];
+                    if (isCaptionUrl(requestUrl)) {
+                        response.clone().text().then(body => save(body, requestUrl)).catch(() => {});
+                    }
+                    return response;
+                };
+                window.__cyfCaptionCaptureInstalled = true;
+            }
+            installCaptionCapture();
+
             async function getYouTubeCaptions() {
-                const captured = window.__cyfCaptionEvents?.length
-                    ? window.__cyfCaptionEvents
+                const player = document.getElementById("movie_player");
+                const currentVideoId = getCurrentVideoId();
+                const capturedForThisVideo = () => {
+                    const requestUrl = window.__cyfCaptionRequestUrl;
+                    const capturedVideoId = window.__cyfCaptionVideoId ?? videoIdFromUrl(requestUrl);
+                    return window.__cyfCaptionEvents?.length &&
+                        (!currentVideoId || capturedVideoId === currentVideoId);
+                };
+                const capturedRecord = capturedForThisVideo()
+                    ? { events: window.__cyfCaptionEvents, requestUrl: window.__cyfCaptionRequestUrl }
                     : await new Promise(resolve => {
                         const started = Date.now();
                         const check = () => {
-                            if (window.__cyfCaptionEvents?.length) return resolve(window.__cyfCaptionEvents);
-                            if (Date.now() - started > 12000) return resolve(null);
+                            if (capturedForThisVideo()) {
+                                return resolve({
+                                    events: window.__cyfCaptionEvents,
+                                    requestUrl: window.__cyfCaptionRequestUrl
+                                });
+                            }
+                            if (Date.now() - started > 2500) return resolve(null);
                             setTimeout(check, 100);
                         };
                         check();
                     });
-                const capturedRequestUrl = window.__cyfCaptionRequestUrl;
+                const captured = capturedRecord?.events ?? null;
+                const capturedRequestUrl = capturedRecord?.requestUrl ?? null;
+                const capturedVideoId = capturedRecord
+                    ? (window.__cyfCaptionVideoId ?? videoIdFromUrl(capturedRequestUrl))
+                    : null;
 
                 const hasWordTiming = events => events?.some(event => {
                     const offsets = (event.segs ?? [])
@@ -71,7 +167,6 @@ export class ChromeSupport {
                     return captured;
                 }
 
-                const player = document.getElementById("movie_player");
                 const response = player?.getPlayerResponse?.();
                 const tracks = response?.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
                 const englishTracks = tracks.filter(item => item.languageCode?.startsWith("en"));
@@ -86,7 +181,7 @@ export class ChromeSupport {
                 });
 
                 const wordTimedUrls = [
-                    window.__cyfCaptionRequestUrl,
+                    capturedRequestUrl,
                     asrTrack?.baseUrl
                 ].filter((url, index, all) => url && all.indexOf(url) === index);
                 let emptyWordTimedResponse = false;
@@ -134,13 +229,14 @@ export class ChromeSupport {
 
                         window.__cyfCaptionEvents = null;
                         window.__cyfCaptionRequestUrl = null;
+                        window.__cyfCaptionVideoId = null;
                         player.loadModule?.("captions");
                         player.setOption("captions", "track", playerAsrTrack ?? asrTrack);
 
                         const playerEvents = await new Promise(resolve => {
                             const started = Date.now();
                             const check = () => {
-                                if (window.__cyfCaptionEvents?.length) {
+                                if (capturedForThisVideo()) {
                                     return resolve(window.__cyfCaptionEvents);
                                 }
                                 if (Date.now() - started > 5000) return resolve(null);
@@ -148,7 +244,9 @@ export class ChromeSupport {
                             };
                             check();
                         });
-                        const playerRequestUrl = window.__cyfCaptionRequestUrl;
+                        const playerRequestUrl = capturedForThisVideo()
+                            ? window.__cyfCaptionRequestUrl
+                            : null;
                         console.log("[ChromeYoutubeFilter] Player ASR captions:",
                             timingSummary(playerEvents));
 
@@ -182,6 +280,7 @@ export class ChromeSupport {
                         }
                         window.__cyfCaptionEvents = captured;
                         window.__cyfCaptionRequestUrl = capturedRequestUrl;
+                        window.__cyfCaptionVideoId = capturedVideoId;
                     }
                 }
 
@@ -610,10 +709,14 @@ export class ChromeSupport {
                 for (const index of new Set([currentIndex, upcomingIndex])) {
                     const segment = segments[index];
                     if (segment && containsProfanity(segment.text)) {
+                        const terms = findProfanityMatches(segment.text).map(match =>
+                            segment.text.slice(match.index, match.index + match.length)
+                        );
                         return {
                             startMs: segment.timeMs,
                             endMs: segment.endMs ?? segments[index + 1]?.timeMs ?? segment.timeMs,
-                            lookAheadMs: Math.round(effectiveTimeMs - currentTimeMs)
+                            lookAheadMs: Math.round(effectiveTimeMs - currentTimeMs),
+                            terms
                         };
                     }
                 }
@@ -726,6 +829,14 @@ export class ChromeSupport {
 
                 if (filterID != window.filterID) return;
 
+                const filterVideoId = getCurrentVideoId();
+                window.__cyfFilterRuntime = {
+                    state: "initializing",
+                    startedAt: Date.now(),
+                    heartbeat: Date.now(),
+                    videoId: filterVideoId
+                };
+
                 if (window.profanityInterval) {
                     clearInterval(window.profanityInterval);
                 }
@@ -734,6 +845,16 @@ export class ChromeSupport {
 
                 if (!player) {
                     console.error("[ChromeYoutubeFilter] YouTube player was not found.");
+                    if (!window.__cyfPlayerWaitObserver && document.documentElement) {
+                        const observer = new MutationObserver(() => {
+                            if (!document.getElementById("movie_player")) return;
+                            observer.disconnect();
+                            window.__cyfPlayerWaitObserver = null;
+                            window.__cyfRestartFilter?.();
+                        });
+                        observer.observe(document.documentElement, { childList: true, subtree: true });
+                        window.__cyfPlayerWaitObserver = observer;
+                    }
                     return;
                 }
 
@@ -750,18 +871,12 @@ export class ChromeSupport {
                     window.__cyfMutedByFilter = false;
                 }
 
-                if (document.readyState === "complete") {
-                    // if click new video from loaded page
-                    window.addEventListener("yt-navigate-finish", () => {
-                        filter(filterID+1);
-                    }, {once: true});
-
-                    await waitForAdToFinish(player);
-                } else {
-                    // If the page is still loading, retry after it finishes.
-                    window.addEventListener("load", () => filter(filterID + 1), { once: true });
-                    return;
+                if (document.readyState !== "complete") {
+                    await new Promise(resolve =>
+                        window.addEventListener("load", resolve, { once: true })
+                    );
                 }
+                await waitForAdToFinish(player);
 
                 if (filterID !== window.filterID) return;
 
@@ -788,7 +903,14 @@ export class ChromeSupport {
                 let adWasShowing = false;
                 let lastNonAdAudioMuted = null;
                 let adAudioBeforeStart = null;
+                let lastCaptionRetryAt = 0;
                 const visibleCaptionState = { text: "", startMs: 0 };
+
+                function markFilterHeartbeat() {
+                    if (window.__cyfFilterRuntime?.videoId !== filterVideoId) return;
+                    window.__cyfFilterRuntime.state = "active";
+                    window.__cyfFilterRuntime.heartbeat = Date.now();
+                }
 
                 function restoreAdAudioIfNeeded() {
                     if (adAudioBeforeStart?.muted !== false) return;
@@ -807,6 +929,16 @@ export class ChromeSupport {
 
                 window.profanityInterval = setInterval(() => {
                     if (filterID !== window.filterID) return;
+
+                    if (!timedCaptionSegments.length && Date.now() - lastCaptionRetryAt >= 10000) {
+                        lastCaptionRetryAt = Date.now();
+                        processCaptions().then(events => {
+                            if (filterID !== window.filterID || !events?.length) return;
+                            timedCaptions = organizeCaptions(events);
+                            timedCaptionSegments = timedCaptions.flatMap(caption => caption.segments);
+                            console.log("[ChromeYoutubeFilter] Timed captions recovered:", timedCaptions.length);
+                        }).catch(() => {});
+                    }
 
                     const currentTimeMs = player.getCurrentTime() * 1000;
                     const playbackRate = Number(player.getPlaybackRate?.() || 1);
@@ -846,6 +978,7 @@ export class ChromeSupport {
                             console.log("[ChromeYoutubeFilter] Ad detected; MUTE OFF");
                         }
                         visibleCaptionState.text = "";
+                        markFilterHeartbeat();
                         return;
                     }
                     if (adWasShowing) {
@@ -879,6 +1012,7 @@ export class ChromeSupport {
                         setFilterMute(player, true);
                         window.__cyfMutedByFilter = true;
                         console.log("[ChromeYoutubeFilter] MUTE ON", {
+                            terms: mutedForInterval.terms,
                             actualMs: Math.round(currentTimeMs),
                             targetStartMs: Math.round(mutedForInterval.startMs),
                             targetEndMs: Math.round(mutedForInterval.endMs),
@@ -890,6 +1024,7 @@ export class ChromeSupport {
                         setFilterMute(player, false);
                         window.__cyfMutedByFilter = false;
                         console.log("[ChromeYoutubeFilter] MUTE OFF", {
+                            terms: mutedForInterval?.terms ?? [],
                             actualMs: Math.round(currentTimeMs),
                             targetStartMs: mutedForInterval ? Math.round(mutedForInterval.startMs) : null,
                             targetEndMs: mutedForInterval ? Math.round(mutedForInterval.endMs) : null,
@@ -898,19 +1033,30 @@ export class ChromeSupport {
                         mutedForInterval = null;
                     }
                     if (profanityDetected !== lastDecision) lastDecision = profanityDetected;
+                    markFilterHeartbeat();
                 }, 50);
             }
 
             window.filterID = 0;
-            
-            // Allow youtube page to be handled by program without trying to pull captions from a page without a running video
-            if (location.href.includes("watch?") || location.href.includes("shorts")){
-                filter(1);
-            } else {
-                window.addEventListener("yt-navigate-finish", () => {
-                    filter(1);
-                })
+
+            window.__cyfRestartFilter = () => {
+                if (!location.href.includes("watch?") && !location.href.includes("shorts")) {
+                    if (window.profanityInterval) clearInterval(window.profanityInterval);
+                    window.profanityInterval = null;
+                    return;
+                }
+                filter(window.filterID + 1);
+            };
+            if (!window.__cyfNavigationHandlerInstalled) {
+                window.addEventListener("yt-navigate-finish", () =>
+                    window.__cyfRestartFilter?.()
+                );
+                window.__cyfNavigationHandlerInstalled = true;
             }
+
+            // Start immediately on a video page; later SPA navigations use one
+            // persistent handler that always calls the newest filter closure.
+            if (location.href.includes("watch?") || location.href.includes("shorts")) filter(1);
         })
     }
 
@@ -922,13 +1068,24 @@ export class ChromeSupport {
         const initScript = `(() => {
             window.__cyfCaptionEvents = null;
             window.__cyfCaptionRequestUrl = null;
+            window.__cyfCaptionVideoId = null;
             const isCaptionUrl = url => String(url ?? "").includes("/api/timedtext");
+            const videoIdFromUrl = value => {
+                try {
+                    const url = new URL(value, location.href);
+                    return url.searchParams.get("v") ??
+                        url.pathname.match(/\\/(?:shorts|embed|live)\\/([^/?]+)/)?.[1] ?? null;
+                } catch {
+                    return null;
+                }
+            };
             const save = (body, requestUrl) => {
                 try {
                     const parsed = JSON.parse(body);
                     if (parsed?.events?.length) {
                         window.__cyfCaptionEvents = parsed.events;
                         window.__cyfCaptionRequestUrl = String(requestUrl ?? "");
+                        window.__cyfCaptionVideoId = videoIdFromUrl(requestUrl);
                         return;
                     }
                 } catch {}
@@ -948,6 +1105,7 @@ export class ChromeSupport {
                     };
                 });
                 window.__cyfCaptionRequestUrl = String(requestUrl ?? "");
+                window.__cyfCaptionVideoId = videoIdFromUrl(requestUrl);
             };
             const originalOpen = XMLHttpRequest.prototype.open;
             const originalSend = XMLHttpRequest.prototype.send;
@@ -972,6 +1130,7 @@ export class ChromeSupport {
                 }
                 return response;
             };
+            window.__cyfCaptionCaptureInstalled = true;
         })()`;
 
         for (const pageId of pageIds) {
@@ -1053,7 +1212,25 @@ export class ChromeSupport {
     async GetTabEventListeners(pageId) {
         try {
             return await this.RetrieveCommand(pageId, () => {
-                return window.registeredListeners?.map(listener => listener.trigger) ?? [];
+                const triggers = window.registeredListeners?.map(listener => listener.trigger) ?? [];
+                const isVideoPage = location.href.includes("watch?") ||
+                    location.pathname.includes("/shorts/");
+                if (!isVideoPage) return triggers;
+
+                const runtime = window.__cyfFilterRuntime;
+                const player = document.getElementById("movie_player");
+                const currentVideoId = new URL(location.href).searchParams.get("v") ??
+                    location.pathname.match(/\/(?:shorts|embed|live)\/([^/?]+)/)?.[1] ??
+                    player?.getVideoData?.()?.video_id ??
+                    player?.getPlayerResponse?.()?.videoDetails?.videoId ??
+                    null;
+                const runtimeFresh = runtime?.state === "active"
+                    ? (document.hidden || Date.now() - runtime.heartbeat < 15000)
+                    : runtime?.state === "initializing" && Date.now() - runtime.startedAt < 120000;
+                const videoMatches = !runtime?.videoId || !currentVideoId ||
+                    runtime.videoId === currentVideoId;
+                if (!runtimeFresh || !videoMatches) return [];
+                return triggers;
             });
         } catch (error) {
             console.error(`[ChromeYoutubeFilter] Could not inspect page ${pageId}:`, error.message);
