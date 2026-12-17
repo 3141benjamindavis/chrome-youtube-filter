@@ -159,6 +159,20 @@ export class ChromeSupport {
                             Number.isFinite(segment.tOffsetMs)
                         ).length, 0)
                 });
+                const reportCaptionTimingFallback = (source, events) => {
+                    const reportKey = currentVideoId ?? location.href;
+                    if (window.__cyfWordTimingFallbackReportedFor === reportKey) return;
+                    window.__cyfWordTimingFallbackReportedFor = reportKey;
+                    const summary = timingSummary(events);
+                    console.info("[ChromeYoutubeFilter] Word-level timing unavailable; using caption-level timing.", {
+                        videoId: currentVideoId,
+                        source,
+                        events: summary.events,
+                        blockedWindows: summary.blockedWindows,
+                        wordTimedEvents: summary.wordTimedEvents,
+                        offsetSegments: summary.offsetSegments
+                    });
+                };
 
                 // ASR caption tracks carry word offsets. Use one only when it
                 // also recognizes blocked text; otherwise keep the stream the
@@ -284,11 +298,12 @@ export class ChromeSupport {
                     }
                 }
 
-                if (emptyWordTimedResponse) {
-                    console.warn("[ChromeYoutubeFilter] Word-timed request returned no data; using captured captions.");
+                if (captured?.length && blockedWindowCount(captured)) {
+                    if (emptyWordTimedResponse && !hasWordTiming(captured)) {
+                        reportCaptionTimingFallback("captured captions", captured);
+                    }
+                    return captured;
                 }
-
-                if (captured?.length && blockedWindowCount(captured)) return captured;
 
                 const track = asrTrack ?? englishTracks[0] ?? tracks[0];
 
@@ -309,7 +324,13 @@ export class ChromeSupport {
 
                 try {
                     const data = JSON.parse(body);
-                    if (data?.events?.length) return data.events;
+                    if (data?.events?.length) {
+                        if (emptyWordTimedResponse && !hasWordTiming(data.events) &&
+                            blockedWindowCount(data.events)) {
+                            reportCaptionTimingFallback("caption track", data.events);
+                        }
+                        return data.events;
+                    }
                 } catch {
                     // Some YouTube caption tracks return XML instead of JSON.
                 }
@@ -326,7 +347,7 @@ export class ChromeSupport {
                 const textNodes = [...body.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)];
                 if (!textNodes.length) throw new Error("Caption response contained no timed text.");
 
-                return textNodes.map(([, attributes, value]) => {
+                const events = textNodes.map(([, attributes, value]) => {
                     const getAttribute = name => attributes.match(new RegExp(`${name}="([^"]*)"`))?.[1] ?? "0";
                     return {
                         tStartMs: Number(getAttribute("start")) * 1000,
@@ -334,6 +355,10 @@ export class ChromeSupport {
                         segs: [{ utf8: decodeXml(value) }]
                     };
                 });
+                if (emptyWordTimedResponse && blockedWindowCount(events)) {
+                    reportCaptionTimingFallback("caption track", events);
+                }
+                return events;
             }
 
             function organizeCaptions(events) {

@@ -12,6 +12,7 @@ Base: 1.1.1. Awaiting user testing.
 - Adds the matched term(s) to MUTE ON and MUTE OFF logs for misclassification review.
 - Watches the player for caption-container replacement to reduce unmasked frames during video changes.
 - Prints the unique blocked terms at video start and end, plus a refreshed list if timed captions load late.
+- Reports missing word-level timing as a single informational entry per video, including the actual caption fallback source and available offsets.
 - Recovery baseline: 1.1.1; dated local snapshot saved before editing.
 
 ## 1.1.1 — Caption transcription tolerance

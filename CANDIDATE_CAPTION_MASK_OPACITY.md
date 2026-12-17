@@ -8,4 +8,6 @@ The caption observer starts before the filter waits for timed caption data, watc
 
 Mute logs include the exact matched term or terms from the timed caption segment. A de-duplicated list of all matched terms is printed when captions load, when late captions are recovered, and when the video ends.
 
+An empty word-timing response is reported once per video as an informational fallback message, with the source and timing-offset counts. It no longer emits a repeated warning that implies a fatal error.
+
 This candidate has not yet been playback-tested by the user. Keep 1.1.0, 1.1.1, and main unchanged until the user tests and approves it.
