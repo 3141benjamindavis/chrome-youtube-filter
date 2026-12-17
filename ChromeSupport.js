@@ -625,6 +625,7 @@ export class ChromeSupport {
                 // ASR sometimes joins these known expressions into one token.
                 // Keep these as exact, boundary-limited forms instead of fuzzy matching arbitrary words.
                 const joinedProfanity = [
+                    /\bo+h*[\W_]*(?:m+y+[\W_]*)?g+[\W_]*o+[\W_]*d+\b/i,
                     /\bg+[\W_]*(?:o+[\W_]*)?d+[\W_]*d+[\W_]*a+[\W_]*m+(?:[\W_]*n+(?:[\W_]*(?:e+[\W_]*d+|i+[\W_]*t+|i+[\W_]*n+[\W_]*i+[\W_]*t+))?|[\W_]*m+[\W_]*i+[\W_]*t+)\b/i,
                     /\bs+[\W_]*o+[\W_]*n+[\W_]*o+[\W_]*f+[\W_]*a+[\W_]*b+[\W_]*i+[\W_]*t+[\W_]*c+[\W_]*h+(?:[\W_]*e+s+)?\b/i
                 ];
