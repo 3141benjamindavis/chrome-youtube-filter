@@ -472,6 +472,37 @@ export class ChromeSupport {
             }
 
             function ensureCaptionMaskObserver() {
+                const player = document.getElementById("movie_player");
+                if (player && (window.__cyfCaptionPlayerTarget !== player ||
+                    window.__cyfCaptionPlayerObserverVersion !== "early-mask-v2")) {
+                    window.__cyfCaptionPlayerObserver?.disconnect();
+                    window.__cyfCaptionPlayerParentObserver?.disconnect();
+
+                    const playerObserver = new MutationObserver(() => {
+                        const activePlayer = document.getElementById("movie_player");
+                        const activeRoot = document.querySelector(".ytp-caption-window-container") ??
+                            document.querySelector(".ytp-caption-window");
+                        if (activePlayer !== player ||
+                            (activeRoot && activeRoot !== window.__cyfCaptionMaskRoot)) {
+                            ensureCaptionMaskObserver();
+                        }
+                    });
+                    playerObserver.observe(player, { childList: true, subtree: true });
+                    window.__cyfCaptionPlayerObserver = playerObserver;
+                    window.__cyfCaptionPlayerTarget = player;
+                    window.__cyfCaptionPlayerObserverVersion = "early-mask-v2";
+
+                    if (player.parentElement) {
+                        const parentObserver = new MutationObserver(() => {
+                            if (document.getElementById("movie_player") !== player) {
+                                ensureCaptionMaskObserver();
+                            }
+                        });
+                        parentObserver.observe(player.parentElement, { childList: true });
+                        window.__cyfCaptionPlayerParentObserver = parentObserver;
+                    }
+                }
+
                 const root = document.querySelector(".ytp-caption-window-container") ??
                     document.querySelector(".ytp-caption-window");
                 if (!root) {
@@ -491,14 +522,14 @@ export class ChromeSupport {
                 }
                 if (window.__cyfCaptionMaskRoot === root &&
                     window.__cyfCaptionObserver &&
-                    window.__cyfCaptionObserverVersion === "early-mask-v1") return;
+                    window.__cyfCaptionObserverVersion === "early-mask-v2") return;
 
                 window.__cyfCaptionObserver?.disconnect();
                 const observer = new MutationObserver(() => maskVisibleCaptions());
                 observer.observe(root, { childList: true, subtree: true, characterData: true });
                 window.__cyfCaptionMaskRoot = root;
                 window.__cyfCaptionObserver = observer;
-                window.__cyfCaptionObserverVersion = "early-mask-v1";
+                window.__cyfCaptionObserverVersion = "early-mask-v2";
                 maskVisibleCaptions();
             }
 
@@ -693,6 +724,18 @@ export class ChromeSupport {
                 }
 
                 return false;
+            }
+
+            function getUniqueBlockedTerms(segments) {
+                const terms = new Map();
+                for (const segment of segments) {
+                    for (const match of findProfanityMatches(segment.text)) {
+                        const term = segment.text.slice(match.index, match.index + match.length);
+                        const key = term.toLowerCase();
+                        if (!terms.has(key)) terms.set(key, term);
+                    }
+                }
+                return [...terms.values()];
             }
 
             function getTimedProfanityTarget(segments, currentTimeMs, playbackRate = 1) {
@@ -896,10 +939,13 @@ export class ChromeSupport {
                     timedCaptions = [];
                     console.warn("[ChromeYoutubeFilter] Timed captions unavailable; audio filter paused.", error.message);
                 }
+                let uniqueBlockedTerms = getUniqueBlockedTerms(timedCaptionSegments);
+                console.log("[ChromeYoutubeFilter] Unique blocked terms (video start):", uniqueBlockedTerms);
 
                 let isMuted = false;
                 let mutedForInterval = null;
                 let lastDecision = false;
+                let blockedTermsLoggedAtEnd = false;
                 let adWasShowing = false;
                 let lastNonAdAudioMuted = null;
                 let adAudioBeforeStart = null;
@@ -936,7 +982,9 @@ export class ChromeSupport {
                             if (filterID !== window.filterID || !events?.length) return;
                             timedCaptions = organizeCaptions(events);
                             timedCaptionSegments = timedCaptions.flatMap(caption => caption.segments);
+                            uniqueBlockedTerms = getUniqueBlockedTerms(timedCaptionSegments);
                             console.log("[ChromeYoutubeFilter] Timed captions recovered:", timedCaptions.length);
+                            console.log("[ChromeYoutubeFilter] Unique blocked terms (captions recovered):", uniqueBlockedTerms);
                         }).catch(() => {});
                     }
 
@@ -980,6 +1028,10 @@ export class ChromeSupport {
                         visibleCaptionState.text = "";
                         markFilterHeartbeat();
                         return;
+                    }
+                    if (video?.ended && !blockedTermsLoggedAtEnd) {
+                        blockedTermsLoggedAtEnd = true;
+                        console.log("[ChromeYoutubeFilter] Unique blocked terms (video end):", uniqueBlockedTerms);
                     }
                     if (adWasShowing) {
                         visibleCaptionState.text = "";

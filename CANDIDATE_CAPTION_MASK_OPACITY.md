@@ -4,8 +4,8 @@ Based on version 1.1.1. This candidate removes the blocked text from the caption
 
 The original blocked text is not retained underneath the replacement. Caption matching still operates on the saved original text held in the filter's data attribute.
 
-The caption observer starts before the filter waits for timed caption data and remains active across video changes. Captured caption requests are tagged with their video ID so a new video cannot reuse the prior video's timing data. Newly opened tabs install the capture hooks when the filter attaches. A heartbeat check lets the desktop process reapply the filter if it stops running or gets out of sync with the current video.
+The caption observer starts before the filter waits for timed caption data, watches for YouTube to replace the caption container, and remains active across video changes. Captured caption requests are tagged with their video ID so a new video cannot reuse the prior video's timing data. Newly opened tabs install the capture hooks when the filter attaches. A heartbeat check lets the desktop process reapply the filter if it stops running or gets out of sync with the current video.
 
-Mute logs include the exact matched term or terms from the timed caption segment.
+Mute logs include the exact matched term or terms from the timed caption segment. A de-duplicated list of all matched terms is printed when captions load, when late captions are recovered, and when the video ends.
 
 This candidate has not yet been playback-tested by the user. Keep 1.1.0, 1.1.1, and main unchanged until the user tests and approves it.

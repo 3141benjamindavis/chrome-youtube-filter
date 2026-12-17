@@ -10,6 +10,8 @@ Base: 1.1.1. Awaiting user testing.
 - Tags captured caption data with its video ID, rejects stale captions after a video switch, and installs caption capture on newly opened tabs.
 - Restarts the page filter if its heartbeat stops or its active video no longer matches the current tab.
 - Adds the matched term(s) to MUTE ON and MUTE OFF logs for misclassification review.
+- Watches the player for caption-container replacement to reduce unmasked frames during video changes.
+- Prints the unique blocked terms at video start and end, plus a refreshed list if timed captions load late.
 - Recovery baseline: 1.1.1; dated local snapshot saved before editing.
 
 ## 1.1.1 — Caption transcription tolerance
