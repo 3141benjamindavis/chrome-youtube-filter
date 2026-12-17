@@ -13,6 +13,7 @@ Base: 1.1.1. Awaiting user testing.
 - Watches the player for caption-container replacement to reduce unmasked frames during video changes.
 - Prints the unique blocked terms at video start and end, plus a refreshed list if timed captions load late.
 - Reports missing word-level timing as a single informational entry per video, including the actual caption fallback source and available offsets.
+- Shares concurrent caption fetches per video, caches usable results, waits 30 seconds before retrying unavailable data, and consolidates timing diagnostics into one summary per video.
 - Recovery baseline: 1.1.1; dated local snapshot saved before editing.
 
 ## 1.1.1 — Caption transcription tolerance
