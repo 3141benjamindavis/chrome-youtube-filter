@@ -597,12 +597,7 @@ export class ChromeSupport {
                     // Captions often mask the middle of a blocked term.
                     /\bh[\s*#@!$%_-]{2,}(?=\s|$|[.,!?])/i,
                     /\bh+[\W_]*e+[\W_]*l+[\W_]*l+\b/i,
-                    // Religious exclamations and direct name-invocation phrases.
-                    /\b(?:oh|my|dear|good)\s+(?:god|lord|jesus|christ)\b/i,
-                    /\b(?:god|lord)[\s,!?-]+damn(?:it)?\b/i,
-                    /\b(?:jesus|christ)\s+christ\b/i,
-                    /\b(?:god|lord|jesus|christ)\s*!/i,
-                    /\b(?:take|taking|use|using)\s+(?:the\s+)?(?:lord|god)'?s\s+name\b/i,
+                    // Match these names as standalone words without requiring a phrase.
                     /\b(?:god|lord|jesus|christ)\b/i,
                     /\[\s*[_*#-]{1,}\s*\]/i,
                     /\[(?:bleep|censored)\]/i
@@ -625,7 +620,6 @@ export class ChromeSupport {
                 // ASR sometimes joins these known expressions into one token.
                 // Keep these as exact, boundary-limited forms instead of fuzzy matching arbitrary words.
                 const joinedProfanity = [
-                    /\bo+h*[\W_]*(?:m+y+[\W_]*)?g+[\W_]*o+[\W_]*d+\b/i,
                     /\bg+[\W_]*(?:o+[\W_]*)?d+[\W_]*d+[\W_]*a+[\W_]*m+(?:[\W_]*n+(?:[\W_]*(?:e+[\W_]*d+|i+[\W_]*t+|i+[\W_]*n+[\W_]*i+[\W_]*t+))?|[\W_]*m+[\W_]*i+[\W_]*t+)\b/i,
                     /\bs+[\W_]*o+[\W_]*n+[\W_]*o+[\W_]*f+[\W_]*a+[\W_]*b+[\W_]*i+[\W_]*t+[\W_]*c+[\W_]*h+(?:[\W_]*e+s+)?\b/i
                 ];

@@ -14,7 +14,7 @@ Base: 1.1.1. Awaiting user testing.
 - Prints the unique blocked terms at video start and end, plus a refreshed list if timed captions load late.
 - Reports missing word-level timing as a single informational entry per video, including the actual caption fallback source and available offsets.
 - Shares concurrent caption fetches per video, caches usable results, waits 30 seconds before retrying unavailable data, and consolidates timing diagnostics into one summary per video.
-- Adds a boundary-limited match for joined or punctuation-separated forms of the “oh [my] God” expression, without matching “oh” by itself.
+- Removes phrase-dependent religious invocation matches; keeps standalone matches for the names themselves.
 - Recovery baseline: 1.1.1; dated local snapshot saved before editing.
 
 ## 1.1.1 — Caption transcription tolerance
