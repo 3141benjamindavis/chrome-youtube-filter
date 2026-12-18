@@ -4,6 +4,6 @@ Based on version 1.1.2. Timed profanity segments receive a 25 ms real-time buffe
 
 At 2x playback, each buffer is 50 ms in media time, or about 25 ms of real time. This candidate changes only the timed mute window; `main` and version 1.1.2 remain unchanged.
 
-The language matcher uses direct whole-word entries for the two standalone terms and their single- and double-d joined spellings. It removes the flexible special-case matcher for those joined forms.
+The language matcher uses exact entries for the two standalone terms and their single- and double-d joined spellings. Punctuation inside one token is stripped before checking those entries; missing letters are not guessed.
 
 Status: Awaiting user playback testing.

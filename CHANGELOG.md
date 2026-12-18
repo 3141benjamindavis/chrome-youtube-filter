@@ -1,5 +1,13 @@
 # Change log
 
+## Candidate — Explicit term token matching
+
+Base: `candidate/mute-boundary-buffer`. Awaiting playback testing.
+
+- Uses exact entries for the two standalone terms and their single- and double-d joined spellings.
+- Ignores punctuation inside one token before checking those exact entries; it does not guess missing letters.
+- Keeps the reduced, playback-speed-aware mute buffer.
+
 ## Candidate — Explicit joined-term spellings
 
 Base: `candidate/mute-boundary-buffer`. Awaiting playback testing.

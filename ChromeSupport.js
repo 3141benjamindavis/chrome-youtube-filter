@@ -420,6 +420,8 @@ export class ChromeSupport {
                 return new RegExp(RegExp.escape(string), "i");
             }
 
+            const simpleBlockedTermForms = new Set(["god", "damn", "godamn", "goddamn"]);
+
             function containsProfanity(text) {
                 return findProfanityMatch(text) !== null;
             }
@@ -564,6 +566,14 @@ export class ChromeSupport {
                     return { index: placeholder.index ?? 0, length: placeholder[0].length };
                 }
 
+                // Ignore punctuation inside a token, then compare against this exact list.
+                for (const tokenMatch of text.matchAll(/\S+/g)) {
+                    const normalizedToken = tokenMatch[0].toLowerCase().replace(/[^a-z0-9]/g, "");
+                    if (simpleBlockedTermForms.has(normalizedToken)) {
+                        return { index: tokenMatch.index ?? 0, length: tokenMatch[0].length };
+                    }
+                }
+
                 const focusedProfanity = [
                     /\bf+[\W_]*u+[\W_]*c+[\W_]*k+(?:[\W_]*(?:i+[\W_]*n+[\W_]*g+|e+d+|e+r+s?|e+r+y+|u+p+s?|w+i+t+s?|f+a+[\W_]*c+e+s?))?\b/i,
                     /\bf+[\W_]*[*#@]+[\W_]*k+/i,
@@ -578,17 +588,13 @@ export class ChromeSupport {
                     /\bw+[\W_]*h+[\W_]*o+[\W_]*r+[\W_]*e+s?\b/i,
                     /\bw+[\W_]*h+[\W_]*o+[\W_]*r+[\W_]*i+[\W_]*n+[\W_]*g+\b/i,
                     /\bc+[\W_]*u+[\W_]*n+[\W_]*t+s?\b/i,
-                    /\bd+[\W_]*a+[\W_]*m+[\W_]*n+\b/i,
                     /\bm+[\W_]*f+\b/i,
                     /\bmother[\W_]*f+[\W_]*u+[\W_]*c+[\W_]*k+(?:[\W_]*(?:i+[\W_]*n+[\W_]*g+|e+d+|e+r+s?|u+p+s?|w+i+t+s?|f+a+[\W_]*c+e+s?))?\b/i,
                     /\bb+[\W_]*a+[\W_]*d+[\W_]*[\s_-]*a+[\W_]*s+[\W_]*s+\b/i,
                     /\bd+[\W_]*u+[\W_]*m+[\W_]*b+[\W_]*[\s_-]*a+[\W_]*s+[\W_]*s+\b/i,
                     /\ba+[\W_]*s+[\W_]*e+[\W_]*s+\b/i,
                     /\bs+[\W_]*h+[\W_]*i+[\W_]*t+[\W_]*t+[\W_]*y+\b/i,
-                    /\bdamn\b/i,
                     /\b(?:damned|damnit|dammit)\b/i,
-                    /\bgodamn\b/i,
-                    /\bgoddamn\b/i,
                     /\bh+[\W_]*e+[\W_]*l+[\W_]*l+[\W_]*i+[\W_]*s+[\W_]*h+(?:[\W_]*l+[\W_]*y+)?\b/i,
                     /\bh+[\W_]*e+[\W_]*l+[\W_]*l+[\W_]*(?:h+[\W_]*o+[\W_]*l+[\W_]*e+|b+[\W_]*o+[\W_]*u+[\W_]*n+[\W_]*d+|b+[\W_]*e+[\W_]*n+[\W_]*t+)\b/i,
                     // Common crude body-part slang and inflections. Whole-word
@@ -599,7 +605,6 @@ export class ChromeSupport {
                     /\bh[\s*#@!$%_-]{2,}(?=\s|$|[.,!?])/i,
                     /\bh+[\W_]*e+[\W_]*l+[\W_]*l+\b/i,
                     // Match these terms as explicit standalone words.
-                    /\bgod\b/i,
                     /\b(?:lord|jesus|christ)\b/i,
                     /\[\s*[_*#-]{1,}\s*\]/i,
                     /\[(?:bleep|censored)\]/i
@@ -631,57 +636,6 @@ export class ChromeSupport {
                 }
 
                 return null;
-
-                // ADJUSTABLE
-                const profanity = [
-                    /\bf+[\W_]*u+[\W_]*c+[\W_]*k+\b/i,
-                    /\bh+[\W_]*o+[\W_]*l+[\W_]*y+\b/i,
-                    /\bs+[\W_]*h+[\W_]*i+[\W_]*t+\b/i,
-                    /\bb+[\W_]*i+[\W_]*t+[\W_]*c+[\W_]*h+\b/i,
-                    /\ba+[\W_]*s+[\W_]*s+\b/i,
-                    /\ba+[\W_]*s+[\W_]*s+[\W_]*h+[\W_]*o+[\W_]*l+[\W_]*e+\b/i,
-                    /\bd+[\W_]*i+[\W_]*c+[\W_]*k+\b/i,
-                    /\bp+[\W_]*i+[\W_]*s+[\W_]*s+\b/i,
-                    /\bp+[\W_]*i+[\W_]*s+[\W_]*s+[\W_]*e+[\W_]*d+\b/i,
-                    /\bb+[\W_]*a+[\W_]*s+[\W_]*t+[\W_]*a+[\W_]*r+[\W_]*d+\b/i,
-                    /\bs+[\W_]*l+[\W_]*u+[\W_]*t+\b/i,
-                    /\bw+[\W_]*h+[\W_]*o+[\W_]*r+[\W_]*e+\b/i,
-                    /\bc+[\W_]*u+[\W_]*n+[\W_]*t+\b/i,
-                    /\bg+[\W_]*o+[\W_]*d+[\W_]*d+[\W_]*a+[\W_]*m+[\W_]*n+\b/i,
-                    /\bd+[\W_]*a+[\W_]*m+[\W_]*n+\b/i,
-                    /\bh+[\W_]*e+[\W_]*l+[\W_]*l+\b/i,
-                    /\bm+[\W_]*f+\b/i,
-                    /\bmother[\W_]*f/i,
-                    /\bb+[\W_]*a+[\W_]*d+[\W_]*[\s_-]*a+[\W_]*s+[\W_]*s+\b/i,
-                    /\bd+[\W_]*u+[\W_]*m+[\W_]*b+[\W_]*[\s_-]*a+[\W_]*s+[\W_]*s+\b/i,
-                    /d[\W_]*a[\W_]*m[\W_]*n+/i,
-                    /\[b+[\W_]*l+[\W_]*e+[\W_]*e+[\W_]*p+[\W_]*!*\]/i,
-                    /_/,
-                    "dam",
-                    /\ba+[\W_]*s+[\W_]*s+[\W_]*e+[\W_]*s+\b/i,
-                    /\bs+[\W_]*h+[\W_]*i+[\W_]*t+[\W_]*t+[\W_]*y+\b/i,
-                    /\bget\b/i,
-                    /\bwhat[\W_]*a\b/i,
-                    /\bthe[\W_]*a\b/i,
-                    /\bpiece[\W_]*of\b/i,
-                    /\bgod\b/i,
-                    /\bj+[\W_]*e+[\W_]*s+[\W_]*u+[\W_]*s+\b/i,
-                    "kind of",
-                    "what a",
-                    /\bf+[\W_]*u+[\W_]*n+[\W_]*n+[\W_]*i+[\W_]*e+[\W_]*s+[\W_]*t+[\W_]*[\s_-]*e+[\W_]*v+[\W_]*e+[\W_]*r+\b/i,
-                    /\bfunniest\s+ever\b/i,
-                    "[___]",
-                    
-                    // test words
-                    stringToRegex("nephi"),
-                    stringToRegex("church")
-                ];
-
-                return profanity.some(term =>
-                    term instanceof RegExp
-                    ? term.test(text)
-                    : text.toLowerCase().includes(term.toLowerCase())
-                );
             }
 
             function findProfanityMatches(text) {
