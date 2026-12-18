@@ -4,7 +4,7 @@
 
 Base: 1.1.2. Awaiting playback testing.
 
-- Adds a 100 ms media-time buffer before and after timed profanity segments.
+- Adds a 25 ms real-time buffer before and after timed profanity segments, scaled by playback rate.
 - Keeps `main` and numbered versions unchanged.
 
 ## 1.1.2 — Caption mask and navigation update
