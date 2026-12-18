@@ -1,5 +1,12 @@
 # Change log
 
+## Candidate — Mute boundary buffer
+
+Base: 1.1.2. Awaiting playback testing.
+
+- Adds a 100 ms media-time buffer before and after timed profanity segments.
+- Keeps `main` and numbered versions unchanged.
+
 ## 1.1.2 — Caption mask and navigation update
 
 Saved: 2026-12-17. Untested by the user; `main` remains on 1.1.0. Recovery baseline: 1.1.1.

@@ -761,7 +761,11 @@ export class ChromeSupport {
             function getTimedProfanityTarget(segments, currentTimeMs, playbackRate = 1) {
                 // Use YouTube's timed word segments directly. Looking ahead by
                 // the poll horizon catches a word before the next 50ms check.
-                const effectiveTimeMs = currentTimeMs + Math.min(350, 180 * playbackRate);
+                // Add a small media-time cushion around each word to cover
+                // caption boundary rounding and audio/render timing jitter.
+                const boundaryBufferMs = 100;
+                const effectiveTimeMs = currentTimeMs +
+                    Math.min(350, 180 * playbackRate) + boundaryBufferMs;
                 const findIndexAt = timeMs => segments.findIndex((segment, index) =>
                     segment.timeMs <= timeMs &&
                     (index === segments.length - 1 || segments[index + 1].timeMs > timeMs)
@@ -769,15 +773,20 @@ export class ChromeSupport {
 
                 const currentIndex = findIndexAt(currentTimeMs);
                 const upcomingIndex = findIndexAt(effectiveTimeMs);
-                for (const index of new Set([currentIndex, upcomingIndex])) {
+                const trailingIndex = findIndexAt(currentTimeMs - boundaryBufferMs);
+                for (const index of new Set([currentIndex, upcomingIndex, trailingIndex])) {
                     const segment = segments[index];
                     if (segment && containsProfanity(segment.text)) {
                         const terms = findProfanityMatches(segment.text).map(match =>
                             segment.text.slice(match.index, match.index + match.length)
                         );
+                        const endMs = segment.endMs ?? segments[index + 1]?.timeMs ?? segment.timeMs;
                         return {
                             startMs: segment.timeMs,
-                            endMs: segment.endMs ?? segments[index + 1]?.timeMs ?? segment.timeMs,
+                            endMs,
+                            bufferedStartMs: segment.timeMs - boundaryBufferMs,
+                            bufferedEndMs: endMs + boundaryBufferMs,
+                            bufferMs: boundaryBufferMs,
                             lookAheadMs: Math.round(effectiveTimeMs - currentTimeMs),
                             terms
                         };
@@ -1138,6 +1147,9 @@ export class ChromeSupport {
                             actualMs: Math.round(currentTimeMs),
                             targetStartMs: Math.round(mutedForInterval.startMs),
                             targetEndMs: Math.round(mutedForInterval.endMs),
+                            bufferedStartMs: Math.round(mutedForInterval.bufferedStartMs),
+                            bufferedEndMs: Math.round(mutedForInterval.bufferedEndMs),
+                            bufferMs: mutedForInterval.bufferMs,
                             lookAheadMs: mutedForInterval.lookAheadMs,
                             playbackRate
                         });
@@ -1150,6 +1162,9 @@ export class ChromeSupport {
                             actualMs: Math.round(currentTimeMs),
                             targetStartMs: mutedForInterval ? Math.round(mutedForInterval.startMs) : null,
                             targetEndMs: mutedForInterval ? Math.round(mutedForInterval.endMs) : null,
+                            bufferedStartMs: mutedForInterval ? Math.round(mutedForInterval.bufferedStartMs) : null,
+                            bufferedEndMs: mutedForInterval ? Math.round(mutedForInterval.bufferedEndMs) : null,
+                            bufferMs: mutedForInterval?.bufferMs ?? null,
                             playbackRate
                         });
                         mutedForInterval = null;
