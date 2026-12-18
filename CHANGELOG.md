@@ -1,5 +1,12 @@
 # Change log
 
+## Candidate — Explicit joined-term spellings
+
+Base: `candidate/mute-boundary-buffer`. Awaiting playback testing.
+
+- Replaces the flexible combined-term matcher with explicit whole-word entries for the standalone terms and the single- and double-d joined spellings.
+- Keeps the reduced, playback-speed-aware mute buffer.
+
 ## Candidate — Mute boundary buffer
 
 Base: 1.1.2. Awaiting playback testing.

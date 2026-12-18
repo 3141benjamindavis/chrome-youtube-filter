@@ -585,9 +585,10 @@ export class ChromeSupport {
                     /\bd+[\W_]*u+[\W_]*m+[\W_]*b+[\W_]*[\s_-]*a+[\W_]*s+[\W_]*s+\b/i,
                     /\ba+[\W_]*s+[\W_]*e+[\W_]*s+\b/i,
                     /\bs+[\W_]*h+[\W_]*i+[\W_]*t+[\W_]*t+[\W_]*y+\b/i,
-                    /\b(?:damn(?:ed|it|nit)?|dammit)\b/i,
-                    /\b(?:god|lord)\s*damn(?:ed|it|nit)?\b/i,
-                    /\b(?:god|lord)\s*dammit\b/i,
+                    /\bdamn\b/i,
+                    /\b(?:damned|damnit|dammit)\b/i,
+                    /\bgodamn\b/i,
+                    /\bgoddamn\b/i,
                     /\bh+[\W_]*e+[\W_]*l+[\W_]*l+[\W_]*i+[\W_]*s+[\W_]*h+(?:[\W_]*l+[\W_]*y+)?\b/i,
                     /\bh+[\W_]*e+[\W_]*l+[\W_]*l+[\W_]*(?:h+[\W_]*o+[\W_]*l+[\W_]*e+|b+[\W_]*o+[\W_]*u+[\W_]*n+[\W_]*d+|b+[\W_]*e+[\W_]*n+[\W_]*t+)\b/i,
                     // Common crude body-part slang and inflections. Whole-word
@@ -597,8 +598,9 @@ export class ChromeSupport {
                     // Captions often mask the middle of a blocked term.
                     /\bh[\s*#@!$%_-]{2,}(?=\s|$|[.,!?])/i,
                     /\bh+[\W_]*e+[\W_]*l+[\W_]*l+\b/i,
-                    // Match these names as standalone words without requiring a phrase.
-                    /\b(?:god|lord|jesus|christ)\b/i,
+                    // Match these terms as explicit standalone words.
+                    /\bgod\b/i,
+                    /\b(?:lord|jesus|christ)\b/i,
                     /\[\s*[_*#-]{1,}\s*\]/i,
                     /\[(?:bleep|censored)\]/i
                     ,/\bb+[\W_]*u+[\W_]*l+[\W_]*l+[\W_]*s+[\W_]*h+[\W_]*i+[\W_]*t+(?:[\W_]*(?:t+[\W_]*e+[\W_]*r+s?|t+[\W_]*y+))?\b/i,
@@ -620,7 +622,6 @@ export class ChromeSupport {
                 // ASR sometimes joins these known expressions into one token.
                 // Keep these as exact, boundary-limited forms instead of fuzzy matching arbitrary words.
                 const joinedProfanity = [
-                    /\bg+[\W_]*(?:o+[\W_]*)?d+[\W_]*d+[\W_]*a+[\W_]*m+(?:[\W_]*n+(?:[\W_]*(?:e+[\W_]*d+|i+[\W_]*t+|i+[\W_]*n+[\W_]*i+[\W_]*t+))?|[\W_]*m+[\W_]*i+[\W_]*t+)\b/i,
                     /\bs+[\W_]*o+[\W_]*n+[\W_]*o+[\W_]*f+[\W_]*a+[\W_]*b+[\W_]*i+[\W_]*t+[\W_]*c+[\W_]*h+(?:[\W_]*e+s+)?\b/i
                 ];
                 focusedProfanity.push(...joinedProfanity);
